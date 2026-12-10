@@ -2,7 +2,7 @@
 <html lang="en" data-theme="midnight">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#10171a"><meta name="description" content="A browser-based ASCII audio visualizer with microphone input, local audio playback, and YouTube / Spotify embeds.">
+<meta name="theme-color" content="#10171a"><meta name="description" content="A browser-based ASCII audio visualizer with microphone, browser-tab audio capture, local audio playback, and YouTube / Spotify embeds.">
 <title>AsciiWave — audio to characters</title><link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./css/tokens.css"><link rel="stylesheet" href="./css/base.css"><link rel="stylesheet" href="./css/layout.css"><link rel="stylesheet" href="./css/visualizer.css"><link rel="stylesheet" href="./css/player.css">
 </head><body>
@@ -10,12 +10,12 @@
 <header class="site-header"><a class="wordmark" href="./"><span class="prompt">$</span> asciiwave</a><p class="header-note">sound in · characters out</p></header>
 <section class="visualizer-section" aria-label="Audio visualizer">
 <div class="visualizer-screen" id="screen"><div class="visualizer-viewport" id="viewport"><pre id="display" class="ascii-display" role="img" aria-label="Live ASCII visualization of audio"></pre></div><div class="frequency-axis" id="axis" aria-hidden="true"></div>
-<div class="screen-overlay" id="overlay" aria-live="polite"><div class="overlay-card" id="overlayCard"><p class="eyebrow" id="overlayEyebrow">READY WHEN YOU ARE</p><h2 id="overlayTitle">No signal yet</h2><p id="overlayBody">Choose an audio file or switch to your microphone to start.</p><button class="button button-secondary" id="overlayAction" type="button">Choose audio file</button></div></div></div>
+<div class="screen-overlay" id="overlay" aria-live="polite"><div class="overlay-card" id="overlayCard"><p class="eyebrow" id="overlayEyebrow">READY WHEN YOU ARE</p><h2 id="overlayTitle">No signal yet</h2><p id="overlayBody">Choose an audio file, share a browser tab with audio, or use your microphone.</p><button class="button button-secondary" id="overlayAction" type="button">Choose audio file</button></div></div></div>
 <div class="status-line"><span id="status" role="status">No audio loaded</span><span id="technicalStatus" class="muted">4096-point FFT · 60 FPS target</span></div>
 </section>
 <section class="control-panel" aria-label="Visualizer controls">
 <div class="control-row control-row-primary"><button class="button button-accent" id="playButton" type="button" disabled><span id="playIcon" aria-hidden="true">▶</span><span id="playLabel">Play</span></button>
-<fieldset class="control-group"><legend>Input</legend><div class="segmented-control"><label><input type="radio" name="source" value="file" checked><span>File</span></label><label><input type="radio" name="source" value="mic"><span>Microphone</span></label></div></fieldset>
+<fieldset class="control-group"><legend>Input</legend><div class="segmented-control"><label><input type="radio" name="source" value="file" checked><span>File</span></label><label><input type="radio" name="source" value="mic"><span>Microphone</span></label><label><input type="radio" name="source" value="tab"><span>Browser tab</span></label></div></fieldset>
 <fieldset class="control-group"><legend>Visual mode</legend><div class="segmented-control"><label><input type="radio" name="mode" value="bars" checked><span>Bars</span></label><label><input type="radio" name="mode" value="waves"><span>Waves</span></label></div></fieldset></div>
 <div class="control-row file-controls" id="fileControls"><input id="fileInput" type="file" accept="audio/*" hidden><button class="button button-secondary" id="chooseFile" type="button">Choose audio file</button><span id="fileName" class="file-name muted">No file selected</span><label class="seek-control"><span class="sr-only">Seek audio</span><input id="seek" type="range" min="0" max="1000" value="0" disabled><output id="time">00:00 / --:--</output></label></div>
 <div class="control-row control-row-settings"><label class="control-group sensitivity-control" for="sensitivity">Sensitivity <output id="sensitivityValue">1.00×</output><input id="sensitivity" type="range" min="0.25" max="3" step="0.05" value="1"></label>
@@ -26,7 +26,7 @@
 <div class="embed-form"><label class="url-field">YouTube URL<input id="youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="url"></label><button class="button button-secondary" id="loadYoutube" type="button">Load YouTube</button><label class="url-field">Spotify URL<input id="spotifyUrl" type="url" placeholder="https://open.spotify.com/track/… or /playlist/…" autocomplete="url"></label><button class="button button-secondary" id="loadSpotify" type="button">Load Spotify</button></div>
 <div class="embed-grid"><section class="embed-card" aria-label="YouTube player"><div class="embed-card-heading"><h3>YouTube</h3><span id="youtubeStatus" class="muted">Not loaded</span></div><div class="embed-frame" id="youtubeFrame"><p class="embed-placeholder">Your YouTube player will appear here.</p></div></section>
 <section class="embed-card" aria-label="Spotify player"><div class="embed-card-heading"><h3>Spotify</h3><span id="spotifyStatus" class="muted">Not loaded</span></div><div class="embed-frame spotify-frame" id="spotifyFrame"><p class="embed-placeholder">Your Spotify player will appear here.</p></div></section></div>
-<p class="embed-note">External player audio is not routed into the ASCII visualizer. Use a local audio file or microphone as the visualizer input.</p></section>
+<p class="embed-note">Want the visualizer to react to YouTube or Spotify? Select <strong>Browser tab</strong> under Input, press Share tab audio, choose this browser tab, and enable its audio-sharing checkbox. Browser support varies. External embeds cannot be read directly by the page.</p></section>
 <footer class="site-footer"><span>ASCIIWAVE / WEB AUDIO EXPERIMENT</span><span>Runs locally in your browser</span></footer></main>
 <audio id="audioElement" preload="metadata"></audio><script src="./config.js"></script><script type="module" src="./js/main.js"></script>
 </body></html>
