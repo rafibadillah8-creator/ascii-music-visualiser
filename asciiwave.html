@@ -1,0 +1,803 @@
+<!doctype html>
+<html lang="en" data-theme="phosphor">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>asciiwave</title>
+<style>
+/* ───────── Themes: every colour in the UI comes from these variables ───────── */
+:root{--mono:ui-monospace,"JetBrains Mono","SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+:root[data-theme="phosphor"]{--page:#070b08;--panel:#0d140f;--screen:#050805;--ink:#4cff7a;--on-ink:#03120a;--text:#c4ecd1;--muted:#7aa488;--line:#1d2c22;--track:#2f8a4c;--danger:#ff7a6e;--glow:rgba(76,255,122,.45);--scan:rgba(0,0,0,.2)}
+:root[data-theme="amber"]{--page:#0b0803;--panel:#15100a;--screen:#080602;--ink:#ffb000;--on-ink:#1a1100;--text:#f2dcae;--muted:#b0905a;--line:#2b2112;--track:#9a6a10;--danger:#ff7a6e;--glow:rgba(255,176,0,.4);--scan:rgba(0,0,0,.2)}
+:root[data-theme="ice"]{--page:#060a0e;--panel:#0c131a;--screen:#04070a;--ink:#5ce1ff;--on-ink:#03121a;--text:#c6ebf6;--muted:#78a4b6;--line:#172633;--track:#2d7f99;--danger:#ff7a6e;--glow:rgba(92,225,255,.4);--scan:rgba(0,0,0,.2)}
+:root[data-theme="violet"]{--page:#0c0710;--panel:#150d1b;--screen:#07040a;--ink:#ff5fd2;--on-ink:#1c0617;--text:#f3cfea;--muted:#b585a9;--line:#2a1833;--track:#9a3a82;--danger:#ff8a7a;--glow:rgba(255,95,210,.4);--scan:rgba(0,0,0,.2)}
+:root[data-theme="paper"]{color-scheme:light;--page:#e9e4d6;--panel:#f4f0e4;--screen:#fbf8ef;--ink:#1c1a14;--on-ink:#f4f0e4;--text:#2b2820;--muted:#66604c;--line:#cfc7ae;--track:#8d856c;--danger:#b3261e;--glow:transparent;--scan:rgba(0,0,0,.025)}
+
+/* ───────── Base ───────── */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;padding:clamp(12px,3vw,32px);background:var(--page);color:var(--text);font:13px/1.5 var(--mono)}
+.app{max-width:1080px;margin:0 auto;display:grid;gap:14px}
+.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.top h1{margin:0;font-size:15px;font-weight:700;letter-spacing:.08em}
+.top .prompt{color:var(--ink);margin-right:.6ch}
+.top p{margin:0;color:var(--muted);font-size:12px}
+
+/* ───────── Screen ───────── */
+.screen{position:relative;display:flex;flex-direction:column;height:clamp(260px,56vh,580px);padding:14px 16px 8px;background:var(--screen);border:1px solid var(--line);isolation:isolate}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(to bottom,transparent 0 2px,var(--scan) 2px 3px)}
+.screen.drop{outline:2px dashed var(--ink);outline-offset:-7px}
+.viewport{position:relative;flex:1;min-height:0;overflow:hidden}
+.glyphs{font-family:var(--mono);font-size:clamp(11px,.9vw + 6px,15px);line-height:1;letter-spacing:0;white-space:pre;font-variant-ligatures:none}
+#display{margin:0;color:var(--ink);text-shadow:0 0 6px var(--glow)}
+.probe{position:absolute;visibility:hidden;pointer-events:none;top:0;left:0}
+.axis{position:relative;height:22px;margin-top:6px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}
+.tick{position:absolute;top:4px;white-space:nowrap}
+.tick.center{transform:translateX(-50%)}.tick.end{transform:translateX(-100%)}
+
+.overlay{position:absolute;inset:0;z-index:2;display:grid;place-items:center;padding:16px}
+.box{max-width:46ch;padding:18px 20px;background:var(--screen);border:1px solid var(--track)}
+.box.error{border-color:var(--danger)}
+.box h2{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.box.error h2{color:var(--danger)}
+.box p{margin:0 0 14px;color:var(--text)}
+.box .btn{margin-top:2px}
+
+.statusbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:8px 2px 0;font-size:12px}
+#status[data-kind="error"]{color:var(--danger)}
+
+/* ───────── Controls ───────── */
+.panel{display:grid;gap:18px;padding:16px;background:var(--panel);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px}
+fieldset.group,.group{margin:0;padding:0;border:0;min-width:0;display:flex;flex-direction:column;gap:6px}
+legend,.group>label{padding:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+legend{margin-bottom:6px}
+.group>label{display:flex;justify-content:space-between;gap:12px}
+output{color:var(--text);letter-spacing:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;font:inherit;color:var(--text);background:transparent;border:1px solid var(--track);border-radius:0;cursor:pointer;letter-spacing:.02em}
+.btn:hover:not(:disabled){border-color:var(--ink);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{min-width:140px;background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:700}
+.btn.primary:hover:not(:disabled){color:var(--on-ink);filter:brightness(1.12)}
+
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--track)}
+.seg label{position:relative}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;padding:0 14px;min-height:38px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.seg label+label span{border-left:1px solid var(--track)}
+.seg input:checked+span{background:var(--ink);color:var(--on-ink);font-weight:700}
+.seg input:focus-visible+span{outline:2px solid var(--ink);outline-offset:2px}
+.seg.themes input:checked+span{background:transparent;color:var(--ink);box-shadow:inset 0 -3px 0 var(--ink)}
+.dot{width:10px;height:10px;margin-right:8px;background:var(--c);border:1px solid rgba(128,128,128,.55)}
+
+.file-row{align-items:center}
+#fileName{max-width:34ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seek{display:flex;align-items:center;gap:12px;flex:1 1 280px;min-width:0}
+.seek input{flex:1;min-width:0}
+#time{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:22px;margin-top:-9px;background:var(--ink);border:0}
+input[type=range]::-moz-range-track{height:4px;background:var(--track)}
+input[type=range]::-moz-range-thumb{width:14px;height:22px;background:var(--ink);border:0;border-radius:0}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
+.sens{width:min(260px,100%)}
+.hint{margin:0;font-size:12px;color:var(--muted)}
+
+@media (pointer:coarse){.btn,.seg span{min-height:46px}}
+@media (max-width:560px){.row{gap:14px}.row>.group,.row>.btn{flex:1 1 100%}.seg{display:flex}.seg label{flex:1}.seg span{justify-content:center}}
+</style>
+</head>
+<body>
+<noscript>This visualizer needs JavaScript.</noscript>
+<main class="app">
+
+  <header class="top">
+    <h1><span class="prompt" aria-hidden="true">$</span>asciiwave</h1>
+    <p>audio → characters</p>
+  </header>
+
+  <section aria-label="Visualizer">
+    <div class="screen" id="screen">
+      <div class="viewport" id="viewport">
+        <pre id="display" class="glyphs" role="img" aria-label="Live ASCII visualization of the audio"></pre>
+      </div>
+      <div class="axis" id="axis" aria-hidden="true"></div>
+      <div class="overlay" id="overlay" aria-live="polite" hidden>
+        <div class="box" id="ovBox">
+          <h2 id="ovTitle"></h2>
+          <p id="ovBody"></p>
+          <button type="button" class="btn" id="ovBtn" hidden></button>
+        </div>
+      </div>
+    </div>
+    <div class="statusbar">
+      <span id="status" role="status"></span>
+      <span id="tech" class="muted"></span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Controls">
+    <div class="row">
+      <button type="button" class="btn primary" id="playBtn" disabled>
+        <span id="playGlyph" aria-hidden="true">▶</span><span id="playLabel">Play</span>
+      </button>
+
+      <fieldset class="group">
+        <legend>Source</legend>
+        <div class="seg">
+          <label><input type="radio" name="source" value="file" checked><span>File</span></label>
+          <label><input type="radio" name="source" value="mic"><span>Mic</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Mode</legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="bars" checked><span>Bars</span></label>
+          <label><input type="radio" name="mode" value="waves"><span>Waves</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="row file-row" id="fileRow">
+      <input type="file" id="fileInput" accept="audio/*" hidden>
+      <button type="button" class="btn" id="fileBtn">Choose audio file…</button>
+      <span id="fileName" class="muted">No file selected</span>
+      <div class="seek">
+        <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="Seek" disabled>
+        <span id="time">00:00 / --:--</span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="group sens">
+        <label for="sens">Sensitivity <output id="sensOut" for="sens">1.0×</output></label>
+        <input type="range" id="sens" min="0.25" max="3" step="0.05" value="1">
+      </div>
+
+      <fieldset class="group">
+        <legend>Theme</legend>
+        <div class="seg themes">
+          <label><input type="radio" name="theme" value="phosphor" checked><span><i class="dot" style="--c:#4cff7a"></i>Phosphor</span></label>
+          <label><input type="radio" name="theme" value="amber"><span><i class="dot" style="--c:#ffb000"></i>Amber</span></label>
+          <label><input type="radio" name="theme" value="ice"><span><i class="dot" style="--c:#5ce1ff"></i>Ice</span></label>
+          <label><input type="radio" name="theme" value="violet"><span><i class="dot" style="--c:#ff5fd2"></i>Violet</span></label>
+          <label><input type="radio" name="theme" value="paper"><span><i class="dot" style="--c:#1c1a14"></i>Paper</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <p class="hint">Space play/pause · M mode · S source · drop an audio file on the screen to load it</p>
+  </section>
+</main>
+
+<!-- Hidden: the <audio> element that plays the chosen file. Its output is routed through Web Audio. -->
+<audio id="audio" preload="metadata"></audio>
+
+<script>
+(() => {
+'use strict';
+
+/* ════════════════════════ TUNABLES ════════════════════════ */
+const FFT_SIZE   = 4096;      // → 2048 frequency bins; time-domain buffer holds 4096 samples
+const MIN_DB     = -90;       // analyser maps [MIN_DB, MAX_DB] onto bytes 0..255
+const MAX_DB     = -10;
+const SMOOTHING  = 0.6;       // AnalyserNode's own smoothing (frequency data only)
+const MIN_FREQ   = 40;        // leftmost bar centre-ish (Hz)
+const MAX_FREQ   = 16000;     // rightmost bar edge (Hz)
+const MAX_BARS   = 64;
+const FRAME_MS   = 1000 / 60; // target frame time
+const BAR_GAIN   = 1.5;       // base gain; the Sensitivity slider multiplies this
+const WAVE_GAIN  = 1.4;
+const CURVE      = 1.3;       // >1 adds contrast: quiet bins stay low, loud ones pop
+const TILT       = 0.9;       // extra gain at the treble end (see "spectral tilt" below)
+const ATTACK     = 0.7;       // fraction of the gap closed per 1/60 s when rising
+const DECAY      = 0.90;      // multiplier per 1/60 s when falling (bars sink gradually)
+const PEAK_HOLD  = 0.45;      // seconds the peak marker hovers
+const PEAK_FALL  = 0.6;       // peak marker fall speed (fraction of height / second)
+const WAVE_PERSIST = 0.80;    // brightness kept per 1/60 s by the wave "phosphor trail"
+const WAVE_SPAN  = 2048;      // time-domain samples shown across the screen width
+
+// Character ramps, ordered from empty to full. A cell's fill level picks the index.
+const BAR_RAMP  = [' ', '░', '▒', '▓', '█'];
+const WAVE_RAMP = [' ', '.', ':', '-', '=', '+', '*', '#', '%', '@'];
+
+const THEMES = ['phosphor', 'amber', 'ice', 'violet', 'paper'];
+const PREF_KEY = 'asciiwave.prefs.v1';
+
+/* ════════════════════════ STATE & DOM ════════════════════════ */
+const $ = (id) => document.getElementById(id);
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+const state = {
+  source: 'file',                     // 'file' | 'mic'
+  mode: 'bars',                       // 'bars' | 'waves'
+  theme: 'phosphor',
+  sens: 1,
+  file: { name: '', url: '', ready: false, loading: false, error: '' },
+  mic:  { status: 'idle', detail: '', silent: false }, // idle|requesting|live|denied|error|unsupported
+  flash: null                         // transient status message {text, kind}
+};
+
+const el = {
+  screen: $('screen'), viewport: $('viewport'), display: $('display'), axis: $('axis'),
+  overlay: $('overlay'), ovBox: $('ovBox'), ovTitle: $('ovTitle'), ovBody: $('ovBody'), ovBtn: $('ovBtn'),
+  status: $('status'), tech: $('tech'),
+  playBtn: $('playBtn'), playGlyph: $('playGlyph'), playLabel: $('playLabel'),
+  fileRow: $('fileRow'), fileInput: $('fileInput'), fileBtn: $('fileBtn'), fileName: $('fileName'),
+  seek: $('seek'), time: $('time'), sens: $('sens'), sensOut: $('sensOut'), audio: $('audio')
+};
+
+/* ════════════════════════ AUDIO GRAPH ════════════════════════
+   <audio> ─► MediaElementSource ─┐
+                                  ├─► Analyser ─► monitor Gain ─► speakers
+   getUserMedia ─► MediaStreamSource ┘          (gain 0 for mic → no feedback howl)  */
+let ctx = null, analyser = null, monitor = null, fileNode = null, micNode = null, micStream = null, micToken = 0;
+const freqData = new Uint8Array(FFT_SIZE / 2);          // bins 0..255, silent until analyser exists
+const timeData = new Uint8Array(FFT_SIZE).fill(128);    // 128 = zero amplitude
+
+function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('This browser has no Web Audio API support.');
+    ctx = new AC();
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = FFT_SIZE;
+    analyser.minDecibels = MIN_DB;
+    analyser.maxDecibels = MAX_DB;
+    analyser.smoothingTimeConstant = SMOOTHING;
+    monitor = ctx.createGain();
+    analyser.connect(monitor);
+    monitor.connect(ctx.destination);
+    fileNode = ctx.createMediaElementSource(el.audio);  // may only be created once per element
+    routeSource();
+  }
+  // Autoplay policy: a context created or left outside a user gesture starts "suspended".
+  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  return ctx;
+}
+
+function safeEnsureAudio() {
+  try { ensureAudio(); return true; }
+  catch (err) { flash(err.message, 'error'); return false; }
+}
+
+// Connect only the active source to the analyser.
+function routeSource() {
+  if (!ctx) return;
+  try { fileNode.disconnect(); } catch (e) {}
+  if (micNode) { try { micNode.disconnect(); } catch (e) {} }
+  if (state.source === 'file') { fileNode.connect(analyser); monitor.gain.value = 1; }
+  else { if (micNode) micNode.connect(analyser); monitor.gain.value = 0; }
+}
+
+/* ── Microphone ── */
+const hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+function micErrorText(err) {
+  switch (err && err.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'The browser blocked microphone access. Click the lock icon in the address bar, set Microphone to Allow for this site, then press Try again.';
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return 'No microphone was found. Plug one in or check your system’s input device, then try again.';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'The microphone is busy or unavailable. Another app may be using it.';
+    default:
+      return (err && err.message) || 'Something went wrong while opening the microphone.';
+  }
+}
+
+async function startMic() {
+  if (!hasMic) { state.mic = { status: 'unsupported', detail: '', silent: false }; refreshUI(); return; }
+  if (!safeEnsureAudio()) return;
+  const token = ++micToken;
+  state.mic = { status: 'requesting', detail: '', silent: false };
+  refreshUI();
+  let stream;
+  try {
+    // Processing is off on purpose: echo cancellation / AGC / noise suppression squash music dynamics.
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch (err) {
+    if (token !== micToken) return;               // user cancelled or switched away meanwhile
+    const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+    state.mic = { status: denied ? 'denied' : 'error', detail: micErrorText(err), silent: false };
+    refreshUI();
+    return;
+  }
+  if (token !== micToken || state.source !== 'mic') { stream.getTracks().forEach((t) => t.stop()); return; }
+  micStream = stream;
+  micNode = ctx.createMediaStreamSource(stream);
+  stream.getAudioTracks()[0].addEventListener('ended', () => {
+    if (micStream === stream) { stopMic('The microphone was disconnected.'); refreshUI(); }
+  });
+  state.mic = { status: 'live', detail: '', silent: false };
+  silentFrames = 0;
+  routeSource();
+  refreshUI();
+}
+
+function stopMic(errorText) {
+  micToken++;                                      // invalidates any pending permission request
+  if (micStream) micStream.getTracks().forEach((t) => t.stop());   // releases the mic indicator
+  micStream = null;
+  if (micNode) { try { micNode.disconnect(); } catch (e) {} micNode = null; }
+  state.mic = { status: errorText ? 'error' : 'idle', detail: errorText || '', silent: false };
+}
+
+/* ── File playback ── */
+function loadFile(file) {
+  if (!file) return;
+  const looksAudio = /^audio\//.test(file.type) || /\.(mp3|wav|ogg|oga|opus|flac|m4a|aac|weba|webm)$/i.test(file.name);
+  if (!looksAudio) { flash(`“${file.name}” doesn’t look like an audio file.`, 'error'); return; }
+  if (state.file.url) URL.revokeObjectURL(state.file.url);
+  state.file = { name: file.name, url: URL.createObjectURL(file), ready: false, loading: true, error: '' };
+  el.audio.src = state.file.url;
+  el.audio.load();
+  if (state.source !== 'file') setSource('file');
+  if (safeEnsureAudio()) {
+    el.audio.play().catch((err) => {
+      if (err && err.name === 'NotAllowedError') flash('Your browser blocked autoplay. Press Play to start.', 'info');
+    });
+  }
+  el.fileName.textContent = file.name;
+  refreshUI();
+}
+
+function mediaErrorText(e) {
+  switch (e && e.code) {
+    case 4: return 'This browser can’t decode that format. Try MP3, WAV, OGG or M4A.';
+    case 3: return 'The file looks corrupted or incomplete, so it can’t be decoded.';
+    case 2: return 'A read error interrupted playback. Try choosing the file again.';
+    default: return 'The file couldn’t be played.';
+  }
+}
+
+async function togglePlay() {
+  if (!safeEnsureAudio()) return;
+  if (state.source === 'file') {
+    if (!state.file.ready) return;
+    if (el.audio.paused || el.audio.ended) {
+      try { await el.audio.play(); } catch (err) { flash('Playback was blocked: ' + (err.message || err.name), 'error'); }
+    } else el.audio.pause();
+  } else {
+    const on = state.mic.status === 'live' || state.mic.status === 'requesting';
+    if (on) stopMic(); else startMic();
+  }
+  refreshUI();
+}
+
+function setSource(src) {
+  if (src === state.source) { syncControls(); return; }
+  state.source = src;
+  if (src === 'mic') {
+    el.audio.pause();
+    if (safeEnsureAudio()) routeSource();
+    startMic();
+  } else {
+    stopMic();
+    routeSource();
+  }
+  syncControls();
+  refreshUI();
+}
+
+/* ════════════════════════ FREQUENCY → BARS ════════════════════════
+   1. Bars are spaced LOGARITHMICALLY from MIN_FREQ to MAX_FREQ, because pitch is perceived
+      logarithmically: one octave deserves the same width whether it is 100–200 Hz or 4–8 kHz.
+   2. Each bin i of the FFT covers i × sampleRate / FFT_SIZE Hz, so a band's frequency edges
+      are converted to (fractional) bin numbers.
+   3. Wide bands (several bins) → blend of average and max of those bins.
+      Narrow bass bands (< 1 bin wide) → linear interpolation between neighbouring bins,
+      otherwise several adjacent bass bars would all show the exact same value.
+   4. byte (0..255) → 0..1 → ^CURVE (contrast) → × spectral tilt → × gain × sensitivity.
+      Spectral tilt: music loses roughly 3–6 dB per octave towards the treble, so without a
+      boost the right-hand bars would barely move. Gain rises linearly from ×1 to ×(1+TILT).
+   5. The 0..1 level becomes a height in rows; the top partial cell uses the ░▒▓█ ramp
+      to give sub-row resolution.                                                              */
+const grid = { cols: 0, rows: 0, cw: 8, lh: 14 };
+let heights = new Float32Array(0), peaks = new Float32Array(0), peakHold = new Float32Array(0), targets = new Float32Array(0);
+let bands = [], bandsKey = '', lastBars = 0;
+
+function layoutBars(cols) {
+  const barW = cols >= 110 ? 2 : 1, gap = 1;
+  const n = Math.max(1, Math.min(MAX_BARS, Math.floor((cols + gap) / (barW + gap))));
+  const total = n * barW + (n - 1) * gap;
+  return { n, barW, gap, total, left: Math.floor((cols - total) / 2) };
+}
+
+function prepareBands(n) {
+  const sr = ctx ? ctx.sampleRate : 48000;
+  const key = n + '@' + sr;
+  if (key === bandsKey) return;
+  bandsKey = key;
+  heights = new Float32Array(n); peaks = new Float32Array(n); peakHold = new Float32Array(n); targets = new Float32Array(n);
+  const binHz = sr / FFT_SIZE, maxBin = FFT_SIZE / 2 - 1;
+  const fmax = Math.min(MAX_FREQ, sr / 2 - binHz);
+  const edge = (k) => (MIN_FREQ * Math.pow(fmax / MIN_FREQ, k / n)) / binHz;   // k-th band edge as a fractional bin
+  bands = [];
+  for (let i = 0; i < n; i++) {
+    const a = edge(i), b = edge(i + 1);
+    const lo = Math.min(maxBin, Math.floor(a));
+    bands.push({ lo, hi: Math.min(maxBin + 1, Math.max(lo + 1, Math.ceil(b))), mid: Math.min(maxBin, (a + b) / 2) });
+  }
+}
+
+function computeTargets(n) {
+  const last = FFT_SIZE / 2 - 1;
+  for (let i = 0; i < n; i++) {
+    const b = bands[i];
+    let v;
+    if (b.hi - b.lo <= 1) {                         // narrower than one bin → interpolate
+      const i0 = Math.floor(b.mid), f = b.mid - i0;
+      v = freqData[i0] * (1 - f) + freqData[Math.min(i0 + 1, last)] * f;
+    } else {                                        // several bins → blend average and peak
+      let sum = 0, max = 0;
+      for (let k = b.lo; k < b.hi; k++) { const x = freqData[k]; sum += x; if (x > max) max = x; }
+      v = 0.6 * (sum / (b.hi - b.lo)) + 0.4 * max;
+    }
+    const tilt = 1 + TILT * (i / Math.max(1, n - 1));
+    targets[i] = clamp01(Math.pow(v / 255, CURVE) * tilt * BAR_GAIN * state.sens);
+  }
+}
+
+function renderBars(dt) {
+  const { cols, rows } = grid;
+  const L = layoutBars(cols);
+  lastBars = L.n;
+  prepareBands(L.n);
+  computeTargets(L.n);
+
+  // Smoothing: snap up quickly (attack), sink exponentially (decay), frame-rate independent.
+  const attack = 1 - Math.pow(1 - ATTACK, dt * 60), decay = Math.pow(DECAY, dt * 60);
+  for (let i = 0; i < L.n; i++) {
+    const t = targets[i];
+    let h = heights[i];
+    h = t > h ? h + (t - h) * attack : Math.max(t, h * decay);
+    if (h < 0.003) h = 0;
+    heights[i] = h;
+    // Peak marker: jumps with the bar, hovers briefly, then falls.
+    if (h >= peaks[i]) { peaks[i] = h; peakHold[i] = PEAK_HOLD; }
+    else if (peakHold[i] > 0) peakHold[i] -= dt;
+    else peaks[i] = Math.max(h, peaks[i] - PEAK_FALL * dt);
+  }
+
+  const out = [];
+  for (let r = 0; r < rows; r++) {
+    const fromBottom = rows - 1 - r;
+    const row = new Array(cols).fill(' ');
+    for (let i = 0; i < L.n; i++) {
+      const lvl = heights[i] * rows - fromBottom;   // how full this cell is: ≤0 empty, ≥1 full
+      let ch;
+      if (lvl > 0) ch = BAR_RAMP[Math.min(4, Math.ceil(Math.min(lvl, 1) * 4))];
+      else if (peaks[i] > 0.02 && fromBottom === Math.min(rows - 1, Math.floor(peaks[i] * rows))) ch = '─';
+      else if (fromBottom === 0) ch = '·';          // dim baseline so silent bars are still visible
+      else continue;
+      const x = L.left + i * (L.barW + L.gap);
+      for (let w = 0; w < L.barW; w++) row[x + w] = ch;
+    }
+    out.push(row.join(''));
+  }
+  return out.join('\n');
+}
+
+/* ════════════════════════ TIME DOMAIN → WAVES ════════════════════════
+   • getByteTimeDomainData gives raw samples as bytes: 128 = silence, 0/255 = full swing.
+   • We find a rising zero-crossing and start there, so periodic sounds hold still (an oscilloscope "trigger").
+   • The WAVE_SPAN samples are split into one bucket per screen column; each column takes the sample with
+     the largest swing in its bucket (keeps treble peaks) and maps it to a row: 0 → centre line.
+   • Neighbouring columns are joined vertically so steep slopes have no gaps.
+   • Cells keep a brightness that fades every frame (WAVE_PERSIST), so the trace leaves a trail as it moves.  */
+let waveGrid = null;
+
+function renderWaves(dt) {
+  const { cols, rows } = grid;
+  if (!waveGrid || waveGrid.length !== cols * rows) waveGrid = new Float32Array(cols * rows);
+  const g = waveGrid, persist = Math.pow(WAVE_PERSIST, dt * 60);
+  for (let i = 0; i < g.length; i++) { g[i] *= persist; if (g[i] < 0.03) g[i] = 0; }
+
+  const len = timeData.length, span = Math.min(WAVE_SPAN, len / 2);
+  let start = 0;
+  for (let i = 1; i < len - span; i++) if (timeData[i - 1] < 128 && timeData[i] >= 128) { start = i; break; }
+
+  const mid = (rows - 1) / 2, scale = mid * 0.95 * WAVE_GAIN * state.sens;
+  let prev = -1;
+  for (let x = 0; x < cols; x++) {
+    const s0 = start + Math.floor((x * span) / cols);
+    const s1 = Math.max(s0 + 1, start + Math.floor(((x + 1) * span) / cols));
+    let v = 0;
+    for (let s = s0; s < s1; s++) { const d = (timeData[s] - 128) / 128; if (Math.abs(d) > Math.abs(v)) v = d; }
+    const y = Math.round(mid - Math.max(-mid, Math.min(mid, v * scale)));
+    const from = prev < 0 ? y : prev;
+    for (let yy = Math.min(from, y); yy <= Math.max(from, y); yy++) g[yy * cols + x] = 1;
+    if (y > 0) g[(y - 1) * cols + x] = Math.max(g[(y - 1) * cols + x], 0.35);   // soft halo for thickness
+    if (y < rows - 1) g[(y + 1) * cols + x] = Math.max(g[(y + 1) * cols + x], 0.35);
+    prev = y;
+  }
+
+  const centre = Math.round(mid), out = [];
+  for (let r = 0; r < rows; r++) {
+    const row = new Array(cols);
+    for (let c = 0; c < cols; c++) {
+      const v = g[r * cols + c];
+      row[c] = v < 0.04 ? (r === centre && c % 2 === 0 ? '·' : ' ')
+                        : WAVE_RAMP[Math.max(1, Math.min(9, Math.round(v * 9)))];
+    }
+    out.push(row.join(''));
+  }
+  return out.join('\n');
+}
+
+/* ════════════════════════ MAIN LOOP ════════════════════════ */
+let last = 0, silentFrames = 0;
+
+function sample() {
+  if (analyser) {
+    analyser.getByteFrequencyData(freqData);
+    analyser.getByteTimeDomainData(timeData);
+    if (state.source === 'mic' && state.mic.status === 'live') {
+      // A live mic never yields exact digital zero unless it is muted or dead.
+      let mx = 0; for (let i = 0; i < freqData.length; i++) if (freqData[i] > mx) mx = freqData[i];
+      silentFrames = mx === 0 ? silentFrames + 1 : 0;
+      const silent = silentFrames > 240;
+      if (silent !== state.mic.silent) { state.mic.silent = silent; refreshUI(); }
+    }
+  } else { freqData.fill(0); timeData.fill(128); }
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const elapsed = now - last;
+  if (elapsed < FRAME_MS - 4.5) return;             // cap at roughly 60–72 fps on high-refresh displays
+  last = now;
+  if (!grid.cols) return;
+  const dt = Math.min(0.1, elapsed / 1000);
+  sample();
+  el.display.textContent = state.mode === 'bars' ? renderBars(dt) : renderWaves(dt);
+}
+
+/* ════════════════════════ LAYOUT MEASUREMENT ════════════════════════
+   Work out how many monospace columns/rows fit, so the art always fills the screen. */
+const PROBE_LEN = 50;
+const probe = document.createElement('span');
+probe.className = 'glyphs probe';
+probe.textContent = 'M'.repeat(PROBE_LEN);
+el.viewport.appendChild(probe);
+
+function measure() {
+  const r = probe.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  grid.cw = r.width / PROBE_LEN; grid.lh = r.height;
+  grid.cols = Math.max(12, Math.floor(el.viewport.clientWidth / grid.cw));
+  grid.rows = Math.max(4, Math.floor(el.viewport.clientHeight / grid.lh));
+  waveGrid = null;
+  updateAxis();
+  refreshTech();
+}
+
+function updateAxis() {
+  el.axis.textContent = '';
+  const add = (text, col, align) => {
+    const s = document.createElement('span');
+    s.className = 'tick ' + align; s.textContent = text; s.style.left = col * grid.cw + 'px';
+    el.axis.appendChild(s);
+  };
+  if (state.mode === 'bars') {
+    const L = layoutBars(grid.cols);
+    const pos = (f) => L.left + (L.total * Math.log(f / MIN_FREQ)) / Math.log(MAX_FREQ / MIN_FREQ);
+    add('40 Hz', L.left, 'start'); add('1 kHz', pos(1000), 'center'); add('16 kHz', L.left + L.total, 'end');
+  } else {
+    const ms = Math.round((Math.min(WAVE_SPAN, FFT_SIZE / 2) / (ctx ? ctx.sampleRate : 48000)) * 1000);
+    add('0 ms', 0, 'start'); add(ms + ' ms', grid.cols, 'end');
+  }
+}
+
+/* ════════════════════════ UI SYNC ════════════════════════ */
+function fmtTime(s) {
+  if (!isFinite(s)) return '--:--';
+  const m = Math.floor(s / 60), r = Math.floor(s % 60);
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
+
+function overlayContent() {
+  const f = state.file, m = state.mic;
+  if (state.source === 'file') {
+    if (f.error) return { kind: 'error', title: 'Can’t play this file', body: f.error, action: { id: 'choose-file', label: 'Choose another file' } };
+    if (!f.url) return { kind: 'info', title: 'No signal', body: 'Drop an audio file on this screen, or choose one to start. Anything your browser can decode works: MP3, WAV, OGG, M4A, FLAC.', action: { id: 'choose-file', label: 'Choose audio file' } };
+    return null;
+  }
+  switch (m.status) {
+    case 'requesting': return { kind: 'info', title: 'Waiting for permission', body: 'Your browser is asking to use the microphone. Choose Allow to start. Audio is analysed locally in this page; nothing is uploaded.' };
+    case 'denied':     return { kind: 'error', title: 'Microphone permission denied', body: m.detail, action: { id: 'retry-mic', label: 'Try again' } };
+    case 'error':      return { kind: 'error', title: 'Microphone unavailable', body: m.detail, action: { id: 'retry-mic', label: 'Try again' } };
+    case 'unsupported':return { kind: 'error', title: 'Microphone not supported', body: 'Microphone access needs a current browser and a secure page: open this file over HTTPS or from localhost.', action: { id: 'use-file', label: 'Use an audio file instead' } };
+    case 'idle':       return { kind: 'info', title: 'Microphone off', body: 'Press Start mic to visualize live sound.' };
+    default: return null;
+  }
+}
+
+function statusText() {
+  if (state.flash) return state.flash;
+  const f = state.file, m = state.mic;
+  if (state.source === 'file') {
+    if (f.error) return { text: 'Can’t play ' + f.name, kind: 'error' };
+    if (!f.url) return { text: 'No file loaded', kind: '' };
+    if (f.loading) return { text: 'Loading ' + f.name + '…', kind: '' };
+    if (el.audio.ended) return { text: 'Finished · ' + f.name, kind: '' };
+    return { text: (el.audio.paused ? 'Paused · ' : 'Playing · ') + f.name, kind: '' };
+  }
+  switch (m.status) {
+    case 'requesting': return { text: 'Waiting for microphone permission…', kind: '' };
+    case 'live': return m.silent
+      ? { text: 'Listening, but the input is silent. Check that the mic isn’t muted.', kind: 'error' }
+      : { text: 'Listening · microphone', kind: '' };
+    case 'denied': return { text: 'Microphone permission denied', kind: 'error' };
+    case 'error': return { text: 'Microphone unavailable', kind: 'error' };
+    case 'unsupported': return { text: 'Microphone not supported here', kind: 'error' };
+    default: return { text: 'Microphone off', kind: '' };
+  }
+}
+
+function refreshTech() {
+  const parts = [];
+  parts.push(state.mode === 'bars' ? (lastBars || layoutBars(grid.cols || 60).n) + ' bands' : 'time-domain trace');
+  parts.push(FFT_SIZE + '-pt FFT');
+  if (ctx) parts.push((ctx.sampleRate / 1000).toFixed(1) + ' kHz');
+  el.tech.textContent = parts.join(' · ');
+}
+
+function refreshUI() {
+  const f = state.file, m = state.mic, isFile = state.source === 'file';
+
+  // Transport button
+  let label, glyph, disabled;
+  if (isFile) {
+    const playing = !el.audio.paused && !el.audio.ended;
+    label = playing ? 'Pause' : 'Play'; glyph = playing ? '❚❚' : '▶';
+    disabled = !f.ready;
+  } else {
+    const on = m.status === 'live' || m.status === 'requesting';
+    label = on ? 'Stop mic' : (m.status === 'denied' || m.status === 'error') ? 'Try again' : 'Start mic';
+    glyph = on ? '■' : '●';
+    disabled = m.status === 'unsupported';
+  }
+  el.playLabel.textContent = label; el.playGlyph.textContent = glyph; el.playBtn.disabled = disabled;
+  el.fileRow.hidden = !isFile;
+
+  // Overlay message
+  const o = overlayContent();
+  el.overlay.hidden = !o;
+  if (o) {
+    el.ovBox.className = 'box ' + o.kind;
+    el.ovTitle.textContent = o.title; el.ovBody.textContent = o.body;
+    el.ovBtn.hidden = !o.action;
+    if (o.action) { el.ovBtn.textContent = o.action.label; el.ovBtn.dataset.action = o.action.id; }
+  }
+
+  const s = statusText();
+  el.status.textContent = s.text; el.status.dataset.kind = s.kind;
+  refreshTech();
+}
+
+function flash(text, kind) {
+  state.flash = { text, kind: kind === 'error' ? 'error' : '' };
+  clearTimeout(flash.t);
+  flash.t = setTimeout(() => { state.flash = null; refreshUI(); }, 6000);
+  refreshUI();
+}
+
+function syncControls() {
+  document.querySelectorAll('input[name=source]').forEach((r) => (r.checked = r.value === state.source));
+  document.querySelectorAll('input[name=mode]').forEach((r) => (r.checked = r.value === state.mode));
+  document.querySelectorAll('input[name=theme]').forEach((r) => (r.checked = r.value === state.theme));
+  el.sens.value = state.sens;
+  el.sensOut.textContent = state.sens.toFixed(2).replace(/0$/, '') + '×';
+  document.documentElement.dataset.theme = state.theme;
+}
+
+function savePrefs() {
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ mode: state.mode, theme: state.theme, sens: state.sens })); } catch (e) {}
+}
+function loadPrefs() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    if (p.mode === 'bars' || p.mode === 'waves') state.mode = p.mode;
+    if (THEMES.includes(p.theme)) state.theme = p.theme;
+    if (typeof p.sens === 'number' && p.sens >= 0.25 && p.sens <= 3) state.sens = p.sens;
+  } catch (e) {}
+}
+
+/* ════════════════════════ EVENTS ════════════════════════ */
+el.playBtn.addEventListener('click', togglePlay);
+
+document.querySelectorAll('input[name=source]').forEach((r) => r.addEventListener('change', () => r.checked && setSource(r.value)));
+document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => {
+  if (!r.checked) return;
+  state.mode = r.value; waveGrid = null; savePrefs(); updateAxis(); refreshUI();
+}));
+document.querySelectorAll('input[name=theme]').forEach((r) => r.addEventListener('change', () => {
+  if (!r.checked) return;
+  state.theme = r.value; document.documentElement.dataset.theme = r.value; savePrefs();
+}));
+el.sens.addEventListener('input', () => { state.sens = parseFloat(el.sens.value); syncControls(); savePrefs(); });
+
+el.fileBtn.addEventListener('click', () => el.fileInput.click());
+el.fileInput.addEventListener('change', () => { loadFile(el.fileInput.files[0]); el.fileInput.value = ''; });
+el.ovBtn.addEventListener('click', () => {
+  const a = el.ovBtn.dataset.action;
+  if (a === 'choose-file') el.fileInput.click();
+  else if (a === 'retry-mic') startMic();
+  else if (a === 'use-file') setSource('file');
+});
+
+// Drag & drop onto the screen
+['dragenter', 'dragover'].forEach((t) => el.screen.addEventListener(t, (e) => { e.preventDefault(); el.screen.classList.add('drop'); }));
+['dragleave', 'drop'].forEach((t) => el.screen.addEventListener(t, () => el.screen.classList.remove('drop')));
+el.screen.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+// Stop a stray drop elsewhere from navigating away to the file
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
+// <audio> element events
+let seeking = false;
+function updateTime() {
+  const d = el.audio.duration, ok = isFinite(d) && d > 0;
+  if (ok && !seeking) el.seek.value = String(Math.round((el.audio.currentTime / d) * 1000));
+  el.seek.disabled = !ok;
+  el.time.textContent = fmtTime(el.audio.currentTime) + ' / ' + fmtTime(d);
+  el.seek.setAttribute('aria-valuetext', el.time.textContent);
+}
+['loadedmetadata', 'durationchange', 'timeupdate'].forEach((t) => el.audio.addEventListener(t, updateTime));
+['canplay', 'loadedmetadata'].forEach((t) => el.audio.addEventListener(t, () => {
+  if (state.file.url) { state.file.ready = true; state.file.loading = false; refreshUI(); }
+}));
+['play', 'pause', 'ended', 'playing'].forEach((t) => el.audio.addEventListener(t, refreshUI));
+el.audio.addEventListener('waiting', () => { state.file.loading = true; refreshUI(); });
+el.audio.addEventListener('error', () => {
+  if (!state.file.url) return;
+  state.file.ready = false; state.file.loading = false; state.file.error = mediaErrorText(el.audio.error);
+  refreshUI();
+});
+el.seek.addEventListener('input', () => {
+  seeking = true;
+  const d = el.audio.duration;
+  if (isFinite(d)) el.audio.currentTime = (el.seek.value / 1000) * d;
+});
+el.seek.addEventListener('change', () => { seeking = false; });
+
+// Keyboard shortcuts (Space only when nothing interactive has focus, so buttons still work)
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); if (!el.playBtn.disabled) togglePlay(); }
+  else if (e.key === 'm' || e.key === 'M') {
+    state.mode = state.mode === 'bars' ? 'waves' : 'bars'; waveGrid = null; syncControls(); savePrefs(); updateAxis(); refreshUI();
+  } else if (e.key === 's' || e.key === 'S') setSource(state.source === 'file' ? 'mic' : 'file');
+});
+
+// Autoplay policy: create/resume the AudioContext on the very first user gesture of any kind.
+['pointerdown', 'keydown', 'touchend'].forEach((t) =>
+  window.addEventListener(t, () => { if (safeEnsureAudio()) refreshUI(); }, { once: true, passive: true }));
+
+new ResizeObserver(measure).observe(el.viewport);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+/* ════════════════════════ START ════════════════════════ */
+loadPrefs();
+syncControls();
+measure();
+refreshUI();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
