@@ -1,13 +1,13 @@
-# ASCII Music Visualiser
+# AsciiWave — ASCII Music Visualiser
 
-A lightweight, browser-based music visualizer that renders audio waveforms and frequencies using ASCII characters.
+A lightweight, browser-based music visualizer that renders real-time audio frequencies and time-domain waveforms using ASCII characters, complete with YouTube and Spotify embed support.
 
 ## Features
 
-- **Real-Time ASCII Rendering:** Converts audio frequencies into dynamic ASCII character patterns.
-- **Single-File Setup:** Built directly into `asciiwave.html` with zero external build tools or dependencies required.
-- **Customizable Visuals:** *(Optional: Add details here if users can change colors, character sets, or wave styles)*
-- **Audio Input Support:** *(Optional: Specify if it uses microphone input, local audio file uploads, or built-in sample tracks)*
+- **Dual ASCII Visualizers:** Renders both frequency bars (`bars.js`) and time-domain waveforms (`waves.js`) directly on an ASCII screen.
+- **Multiple Audio Sources:** Supports local audio files, live microphone input, and public YouTube or Spotify embeds.
+- **Customizable Themes & Preferences:** Uses CSS design tokens (`tokens.css`) and saves user preferences locally (`prefs.js`).
+- **Zero Build Tools Required:** Built with vanilla HTML, CSS, and modular JavaScript.
 
 ## Getting Started
 
@@ -19,24 +19,47 @@ A lightweight, browser-based music visualizer that renders audio waveforms and f
    ```bash
    cd ascii-music-visualiser
    ```
-3. **Run the visualizer:**
-   Open `asciiwave.html` directly in any modern web browser (Chrome, Firefox, Edge, Safari).
+3. **Run the application:**
+   Open `index.html` in any modern web browser (note: microphone access requires serving via `localhost` or HTTPS).
 
-## Usage
+## Configure Embeds
 
-1. Open `asciiwave.html` in your browser.
-2. *(Add brief instructions here, e.g., "Click 'Start' to allow microphone access" or "Upload an MP3/WAV file to begin visualizing.")*
+You can set default public YouTube or Spotify URLs by editing `config.js`:
+
+```js
+window.ASCIIWAVE_CONFIG = {
+  youtubeUrl: "",
+  spotifyUrl: ""
+};
+```
+
+Visitors can also paste links directly into the player fields. Supported Spotify URLs include tracks, albums, playlists, episodes, and shows.
 
 ## Project Structure
 
-```text
-ascii-music-visualiser/
-└── asciiwave.html    # Main application file containing HTML, CSS, and JS logic
-```
+| Path | Purpose |
+| :--- | :--- |
+| `index.html` | Page structure and controls |
+| `config.js` | Optional default embed URLs |
+| `css/tokens.css` | 60-30-10 palette and theme tokens |
+| `css/base.css` | Reset, typography, and focus styles |
+| `css/layout.css` | Page and panel layout |
+| `css/visualizer.css` | ASCII screen and frequency axis |
+| `css/player.css` | Controls and embed styling |
+| `js/constants.js` | Audio and visualizer constants |
+| `js/state.js` | Shared state and DOM references |
+| `js/prefs.js` | Local preference persistence |
+| `js/audio.js` | Web Audio, files, and microphone |
+| `js/bars.js` | Frequency bar renderer |
+| `js/waves.js` | Time-domain wave renderer |
+| `js/embeds.js` | YouTube / Spotify URL parsing and embeds |
+| `js/ui.js` | UI, events, wiring, and animation loop |
+| `js/main.js` | Application entry point |
 
-## Contributing
+## Notes
 
-Contributions, issues, and feature requests are welcome! Feel free to fork the repository and submit a pull request.
+- Audio files are processed locally in the browser and are not uploaded to any server.
+- Embedded media providers (YouTube/Spotify) are subject to browser autoplay and cross-origin playback restrictions.
 
 ## License
 
